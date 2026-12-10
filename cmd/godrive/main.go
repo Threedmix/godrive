@@ -27,20 +27,35 @@ func main() {
 		os.Exit(1)
 	}
 
-	client := &http.Client{
-		Timeout: 5 * time.Second,
-	}
-
 	serverURL := "http://127.0.0.1:8080"
 
 	switch os.Args[1] {
 	case "ping":
+		client := &http.Client{
+			Timeout: 5 * time.Second,
+		}
+
 		if err := ping(client, serverURL); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
 
 		fmt.Println("GoDrive server is available")
+
+	case "upload":
+		if len(os.Args) != 3 {
+			fmt.Fprintln(os.Stderr, "Usage: godrive upload <file>")
+			os.Exit(1)
+		}
+
+		client := &http.Client{}
+
+		if err := upload(client, serverURL, os.Args[2]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+
+		fmt.Println("File uploaded successfully")
 
 	default:
 		fmt.Fprintln(os.Stderr, "Unknown command:", os.Args[1])
