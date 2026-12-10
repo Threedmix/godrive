@@ -27,7 +27,10 @@ func main() {
 		os.Exit(1)
 	}
 
-	serverURL := "http://127.0.0.1:8080"
+	serverURL := os.Getenv("GODRIVE_SERVER_URL")
+	if serverURL == "" {
+		serverURL = "http://127.0.0.1:8080"
+	}
 
 	switch os.Args[1] {
 	case "ping":
