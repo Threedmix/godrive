@@ -10,6 +10,7 @@ import (
 )
 
 var ErrInvalidName = errors.New("invalid file name")
+var ErrNotRegular = errors.New("not a regular file")
 
 type Storage struct {
 	root string
@@ -29,10 +30,20 @@ func New(root string) (*Storage, error) {
 	}, nil
 }
 
-func (s *Storage) Save(name string, src io.Reader) error {
-	if name == "" || name == "." || name == ".." || filepath.Base(name) != name ||
-		strings.HasPrefix(name, ".upload-") || strings.ContainsRune(name, 0) {
+func validateName(name string) error {
+	if name == "" || name == "." || name == ".." ||
+		filepath.Base(name) != name ||
+		strings.HasPrefix(name, ".upload-") ||
+		strings.ContainsRune(name, 0) {
 		return fmt.Errorf("%w: %q", ErrInvalidName, name)
+	}
+
+	return nil
+}
+
+func (s *Storage) Save(name string, src io.Reader) error {
+	if err := validateName(name); err != nil {
+		return err
 	}
 
 	path := filepath.Join(s.root, name)
@@ -60,4 +71,28 @@ func (s *Storage) Save(name string, src io.Reader) error {
 	}
 
 	return nil
+}
+
+func (s *Storage) Open(name string) (*os.File, error) {
+	if err := validateName(name); err != nil {
+		return nil, err
+	}
+
+	file, err := os.OpenInRoot(s.root, name)
+	if err != nil {
+		return nil, fmt.Errorf("open file: %w", err)
+	}
+
+	info, err := file.Stat()
+	if err != nil {
+		file.Close()
+		return nil, fmt.Errorf("get file info: %w", err)
+	}
+
+	if !info.Mode().IsRegular() {
+		file.Close()
+		return nil, fmt.Errorf("%w: %q", ErrNotRegular, name)
+	}
+
+	return file, nil
 }

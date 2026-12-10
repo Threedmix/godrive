@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -79,5 +80,34 @@ func TestSaveFailedUpload(t *testing.T) {
 
 	if len(entries) != 1 {
 		t.Error("temporary files were not removed")
+	}
+}
+
+func TestOpen(t *testing.T) {
+	store, err := New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	content := "Hello, GoDrive!"
+
+	err = store.Save("hello.txt", strings.NewReader(content))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	file, err := store.Open("hello.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+
+	data, err := io.ReadAll(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if string(data) != content {
+		t.Errorf("expected %q, got %q", content, string(data))
 	}
 }
