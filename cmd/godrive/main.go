@@ -57,6 +57,28 @@ func main() {
 
 		fmt.Println("File uploaded successfully")
 
+	case "download":
+		if len(os.Args) < 3 || len(os.Args) > 4 {
+			fmt.Fprintln(os.Stderr, "Usage: godrive download <file> [directory]")
+			os.Exit(1)
+		}
+
+		name := os.Args[2]
+		destDir := "."
+
+		if len(os.Args) == 4 {
+			destDir = os.Args[3]
+		}
+
+		client := &http.Client{}
+
+		if err := download(client, serverURL, name, destDir); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+
+		fmt.Println("File downloaded successfully")
+
 	default:
 		fmt.Fprintln(os.Stderr, "Unknown command:", os.Args[1])
 		os.Exit(1)
