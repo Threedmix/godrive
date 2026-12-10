@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+
+	"github.com/Threedmix/godrive/internal/storage"
 )
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
@@ -11,14 +13,19 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
+	store, err := storage.New("./data")
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", healthHandler)
+	mux.HandleFunc("PUT /files/{name}", uploadHandler(store))
 
 	log.Println("GoDrive server started on 127.0.0.1:8080")
 
-	err := http.ListenAndServe("127.0.0.1:8080", mux)
-	if err != nil {
+	if err := http.ListenAndServe("127.0.0.1:8080", mux); err != nil {
 		log.Fatal(err)
 	}
 }

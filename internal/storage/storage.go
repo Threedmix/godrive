@@ -1,11 +1,15 @@
 package storage
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 )
+
+var ErrInvalidName = errors.New("invalid file name")
 
 type Storage struct {
 	root string
@@ -26,9 +30,9 @@ func New(root string) (*Storage, error) {
 }
 
 func (s *Storage) Save(name string, src io.Reader) error {
-	if name == "" || name == "." || name == ".." ||
-		filepath.Base(name) != name {
-		return fmt.Errorf("invalid file name: %q", name)
+	if name == "" || name == "." || name == ".." || filepath.Base(name) != name ||
+		strings.HasPrefix(name, ".upload-") || strings.ContainsRune(name, 0) {
+		return fmt.Errorf("%w: %q", ErrInvalidName, name)
 	}
 
 	path := filepath.Join(s.root, name)
