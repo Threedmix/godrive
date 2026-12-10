@@ -111,3 +111,34 @@ func TestOpen(t *testing.T) {
 		t.Errorf("expected %q, got %q", content, string(data))
 	}
 }
+
+func TestSaveNestedFile(t *testing.T) {
+	root := t.TempDir()
+
+	store, err := New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	name := "documents/work/report.txt"
+	content := "Hello, GoDrive!"
+
+	if err := store.Save(name, strings.NewReader(content)); err != nil {
+		t.Fatal(err)
+	}
+
+	file, err := store.Open(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+
+	data, err := io.ReadAll(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if string(data) != content {
+		t.Errorf("expected %q, got %q", content, string(data))
+	}
+}
