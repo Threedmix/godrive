@@ -2,13 +2,15 @@ package main
 
 import (
 	"fmt"
+	"io/fs"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
-func upload(client *http.Client, serverURL, localPath string) error {
+func upload(client *http.Client, serverURL, localPath, remotePath string) error {
 	file, err := os.Open(localPath)
 	if err != nil {
 		return fmt.Errorf("open file: %w", err)
@@ -24,9 +26,19 @@ func upload(client *http.Client, serverURL, localPath string) error {
 		return fmt.Errorf("not a regular file: %s", localPath)
 	}
 
-	name := filepath.Base(localPath)
+	if remotePath == "" {
+		remotePath = filepath.Base(localPath)
+	}
 
-	endpoint := serverURL + "/files/" + url.PathEscape(name)
+	if remotePath == "." || !fs.ValidPath(remotePath) {
+		return fmt.Errorf("invalid remote path: %q", remotePath)
+	}
+
+	u := url.URL{
+		Path: "/files/" + remotePath,
+	}
+
+	endpoint := strings.TrimRight(serverURL, "/") + u.EscapedPath()
 
 	req, err := http.NewRequest(http.MethodPut, endpoint, file)
 	if err != nil {

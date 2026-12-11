@@ -3,20 +3,26 @@ package main
 import (
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 )
 
 func download(client *http.Client, serverURL, name, destDir string) error {
-	if name == "" || name == "." || name == ".." ||
-		strings.ContainsAny(name, "/\x00") {
-		return fmt.Errorf("invalid file name: %q", name)
+	if name == "." || !fs.ValidPath(name) || strings.ContainsRune(name, 0) ||
+		strings.HasPrefix(path.Base(name), ".upload-") {
+		return fmt.Errorf("invalid file path: %q", name)
 	}
 
-	endpoint := serverURL + "/files/" + url.PathEscape(name)
+	u := url.URL{
+		Path: "/files/" + name,
+	}
+
+	endpoint := strings.TrimRight(serverURL, "/") + u.EscapedPath()
 
 	resp, err := client.Get(endpoint)
 	if err != nil {
@@ -28,7 +34,7 @@ func download(client *http.Client, serverURL, name, destDir string) error {
 		return fmt.Errorf("download failed: %s", resp.Status)
 	}
 
-	destPath := filepath.Join(destDir, name)
+	destPath := filepath.Join(destDir, filepath.Base(name))
 
 	file, err := os.CreateTemp(destDir, ".download-*")
 	if err != nil {

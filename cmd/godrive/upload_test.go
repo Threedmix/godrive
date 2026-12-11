@@ -49,7 +49,45 @@ func TestUpload(t *testing.T) {
 	))
 	defer server.Close()
 
-	if err := upload(server.Client(), server.URL, path); err != nil {
+	if err := upload(server.Client(), server.URL, path, ""); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestUploadNestedPath(t *testing.T) {
+	name := "photo.jpg"
+	content := "Hello, GoDrive!"
+	remotePath := "documents/photos/" + name
+
+	localPath := filepath.Join(t.TempDir(), name)
+
+	if err := os.WriteFile(localPath, []byte(content), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	server := httptest.NewServer(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			expectedPath := "/files/" + remotePath
+
+			if r.URL.Path != expectedPath {
+				t.Errorf("expected path %q, got %q", expectedPath, r.URL.Path)
+			}
+
+			data, err := io.ReadAll(r.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if string(data) != content {
+				t.Errorf("expected %q, got %q", content, string(data))
+			}
+
+			w.WriteHeader(http.StatusNoContent)
+		},
+	))
+	defer server.Close()
+
+	if err := upload(server.Client(), server.URL, localPath, remotePath); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -57,7 +95,7 @@ func TestUpload(t *testing.T) {
 func TestUploadMissingFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "missing.txt")
 
-	err := upload(&http.Client{}, "http://127.0.0.1", path)
+	err := upload(&http.Client{}, "http://127.0.0.1", path, "")
 
 	if err == nil {
 		t.Fatal("expected an error, got nil")

@@ -43,14 +43,22 @@ func main() {
 		fmt.Println("GoDrive server is available")
 
 	case "upload":
-		if len(os.Args) != 3 {
-			fmt.Fprintln(os.Stderr, "Usage: godrive upload <file>")
+		if len(os.Args) < 3 || len(os.Args) > 4 {
+			fmt.Fprintln(os.Stderr,
+				"Usage: godrive upload <file> [remote-path]")
 			os.Exit(1)
+		}
+
+		localPath := os.Args[2]
+		remotePath := ""
+
+		if len(os.Args) == 4 {
+			remotePath = os.Args[3]
 		}
 
 		client := &http.Client{}
 
-		if err := upload(client, serverURL, os.Args[2]); err != nil {
+		if err := upload(client, serverURL, localPath, remotePath); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
