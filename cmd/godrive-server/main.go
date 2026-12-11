@@ -26,6 +26,7 @@ func main() {
 	mux.HandleFunc("DELETE /files/{name...}", removeHandler(store))
 	mux.HandleFunc("GET /list", listHandler(store))
 	mux.HandleFunc("PUT /directories/{name...}", mkdirHandler(store))
+	mux.HandleFunc("POST /move", moveHandler(store))
 
 	log.Println("GoDrive server started on 127.0.0.1:8080")
 

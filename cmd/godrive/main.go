@@ -151,6 +151,23 @@ func main() {
 
 		fmt.Println("Removed successfully")
 
+	case "mv":
+		if len(os.Args) != 4 {
+			fmt.Fprintln(os.Stderr, "Usage: godrive mv <source> <destination>")
+			os.Exit(1)
+		}
+
+		client := &http.Client{
+			Timeout: 5 * time.Second,
+		}
+
+		if err := move(client, serverURL, os.Args[2], os.Args[3]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+
+		fmt.Println("Moved successfully")
+
 	default:
 		fmt.Fprintln(os.Stderr, "Unknown command:", os.Args[1])
 		os.Exit(1)
