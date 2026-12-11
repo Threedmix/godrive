@@ -87,6 +87,36 @@ func main() {
 
 		fmt.Println("File downloaded successfully")
 
+	case "ls":
+		if len(os.Args) > 3 {
+			fmt.Fprintln(os.Stderr, "Usage: godrive ls [remote-path]")
+			os.Exit(1)
+		}
+
+		remotePath := ""
+
+		if len(os.Args) == 3 {
+			remotePath = os.Args[2]
+		}
+
+		client := &http.Client{
+			Timeout: 5 * time.Second,
+		}
+
+		entries, err := list(client, serverURL, remotePath)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+
+		for _, entry := range entries {
+			if entry.IsDir {
+				fmt.Printf("DIR\t%s/\n", entry.Name)
+			} else {
+				fmt.Printf("FILE\t%s\t%d B\n", entry.Name, entry.Size)
+			}
+		}
+
 	default:
 		fmt.Fprintln(os.Stderr, "Unknown command:", os.Args[1])
 		os.Exit(1)
