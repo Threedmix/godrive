@@ -24,6 +24,7 @@ func main() {
 	mux.HandleFunc("PUT /files/{name...}", uploadHandler(store))
 	mux.HandleFunc("GET /files/{name...}", downloadHandler(store))
 	mux.HandleFunc("GET /list", listHandler(store))
+	mux.HandleFunc("PUT /directories/{name...}", mkdirHandler(store))
 
 	log.Println("GoDrive server started on 127.0.0.1:8080")
 

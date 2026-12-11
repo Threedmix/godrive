@@ -117,6 +117,23 @@ func main() {
 			}
 		}
 
+	case "mkdir":
+		if len(os.Args) != 3 {
+			fmt.Fprintln(os.Stderr, "Usage: godrive mkdir <remote-path>")
+			os.Exit(1)
+		}
+
+		client := &http.Client{
+			Timeout: 5 * time.Second,
+		}
+
+		if err := mkdir(client, serverURL, os.Args[2]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+
+		fmt.Println("Directory created successfully")
+
 	default:
 		fmt.Fprintln(os.Stderr, "Unknown command:", os.Args[1])
 		os.Exit(1)
