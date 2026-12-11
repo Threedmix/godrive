@@ -23,6 +23,7 @@ func main() {
 	mux.HandleFunc("GET /health", healthHandler)
 	mux.HandleFunc("PUT /files/{name...}", uploadHandler(store))
 	mux.HandleFunc("GET /files/{name...}", downloadHandler(store))
+	mux.HandleFunc("DELETE /files/{name...}", removeHandler(store))
 	mux.HandleFunc("GET /list", listHandler(store))
 	mux.HandleFunc("PUT /directories/{name...}", mkdirHandler(store))
 
