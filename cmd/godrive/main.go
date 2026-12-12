@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"os"
 	"time"
+
+	appconfig "github.com/Threedmix/godrive/internal/config"
 )
 
 func ping(client *http.Client, serverURL string) error {
@@ -27,7 +29,27 @@ func main() {
 		os.Exit(1)
 	}
 
-	serverURL := "http://127.0.0.1:8080"
+	configPath, err := appconfig.Path()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+
+	if os.Args[1] == "config" {
+		if err := runConfigCommand(configPath, os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	cfg, err := appconfig.Load(configPath)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+
+	serverURL := cfg.Server
 
 	switch os.Args[1] {
 	case "ping":
@@ -67,7 +89,8 @@ func main() {
 
 	case "download":
 		if len(os.Args) < 3 || len(os.Args) > 4 {
-			fmt.Fprintln(os.Stderr, "Usage: godrive download <file> [directory]")
+			fmt.Fprintln(os.Stderr,
+				"Usage: godrive download <file> [directory]")
 			os.Exit(1)
 		}
 
@@ -89,7 +112,8 @@ func main() {
 
 	case "ls":
 		if len(os.Args) > 3 {
-			fmt.Fprintln(os.Stderr, "Usage: godrive ls [remote-path]")
+			fmt.Fprintln(os.Stderr,
+				"Usage: godrive ls [remote-path]")
 			os.Exit(1)
 		}
 
@@ -119,7 +143,8 @@ func main() {
 
 	case "mkdir":
 		if len(os.Args) != 3 {
-			fmt.Fprintln(os.Stderr, "Usage: godrive mkdir <remote-path>")
+			fmt.Fprintln(os.Stderr,
+				"Usage: godrive mkdir <remote-path>")
 			os.Exit(1)
 		}
 
@@ -136,7 +161,8 @@ func main() {
 
 	case "rm":
 		if len(os.Args) != 3 {
-			fmt.Fprintln(os.Stderr, "Usage: godrive rm <remote-path>")
+			fmt.Fprintln(os.Stderr,
+				"Usage: godrive rm <remote-path>")
 			os.Exit(1)
 		}
 
@@ -153,7 +179,8 @@ func main() {
 
 	case "mv":
 		if len(os.Args) != 4 {
-			fmt.Fprintln(os.Stderr, "Usage: godrive mv <source> <destination>")
+			fmt.Fprintln(os.Stderr,
+				"Usage: godrive mv <source> <destination>")
 			os.Exit(1)
 		}
 
