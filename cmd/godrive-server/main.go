@@ -1,10 +1,14 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
+	"strconv"
 
+	"github.com/Threedmix/godrive/internal/serverconfig"
 	"github.com/Threedmix/godrive/internal/storage"
 )
 
@@ -13,7 +17,29 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-	store, err := storage.New("./data")
+	configPath := flag.String(
+		"config",
+		"",
+		"path to server configuration file",
+	)
+	flag.Parse()
+
+	cfg := serverconfig.Default()
+
+	if *configPath != "" {
+		loadedConfig, err := serverconfig.Load(*configPath)
+		if err != nil {
+			log.Fatalf("load server config: %v", err)
+		}
+
+		cfg = loadedConfig
+	}
+
+	if err := serverconfig.Validate(cfg); err != nil {
+		log.Fatalf("invalid server config: %v", err)
+	}
+
+	store, err := storage.New(cfg.DataDir)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -28,9 +54,15 @@ func main() {
 	mux.HandleFunc("PUT /directories/{name...}", mkdirHandler(store))
 	mux.HandleFunc("POST /move", moveHandler(store))
 
-	log.Println("GoDrive server started on 127.0.0.1:8080")
+	addr := net.JoinHostPort(
+		cfg.ListenAddr,
+		strconv.Itoa(cfg.Port),
+	)
 
-	if err := http.ListenAndServe("127.0.0.1:8080", mux); err != nil {
+	log.Printf("GoDrive server started on %s", addr)
+	log.Printf("Storage directory: %s", cfg.DataDir)
+
+	if err := http.ListenAndServe(addr, mux); err != nil {
 		log.Fatal(err)
 	}
 }
