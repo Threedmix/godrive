@@ -1,9 +1,12 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"net/http"
 	"os"
+	"path"
+	"path/filepath"
 	"time"
 
 	appconfig "github.com/Threedmix/godrive/internal/config"
@@ -40,6 +43,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
+
 		return
 	}
 
@@ -64,51 +68,39 @@ func main() {
 
 		fmt.Println("GoDrive server is available")
 
-	case "upload":
-		if len(os.Args) < 3 || len(os.Args) > 4 {
-			fmt.Fprintln(os.Stderr,
-				"Usage: godrive upload <file> [remote-path]")
+	case "upload", "download":
+		command := os.Args[1]
+
+		flags := flag.NewFlagSet(command, flag.ExitOnError)
+		dir := flags.String("d", ".", "destination directory")
+		flags.Parse(os.Args[2:])
+
+		files := flags.Args()
+
+		if len(files) == 0 || *dir == "" {
+			fmt.Fprintf(os.Stderr,
+				"Usage: godrive %s [-d directory] <file> [file...]\n",
+				command)
 			os.Exit(1)
-		}
-
-		localPath := os.Args[2]
-		remotePath := ""
-
-		if len(os.Args) == 4 {
-			remotePath = os.Args[3]
 		}
 
 		client := &http.Client{}
 
-		if err := upload(client, serverURL, localPath, remotePath); err != nil {
+		err := runTransfers(files, func(file string) error {
+			if command == "upload" {
+				remotePath := path.Join(*dir, filepath.Base(file))
+				return upload(client, serverURL, file, remotePath)
+			}
+
+			return download(client, serverURL, file, *dir)
+		})
+
+		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
 
-		fmt.Println("File uploaded successfully")
-
-	case "download":
-		if len(os.Args) < 3 || len(os.Args) > 4 {
-			fmt.Fprintln(os.Stderr,
-				"Usage: godrive download <file> [directory]")
-			os.Exit(1)
-		}
-
-		name := os.Args[2]
-		destDir := "."
-
-		if len(os.Args) == 4 {
-			destDir = os.Args[3]
-		}
-
-		client := &http.Client{}
-
-		if err := download(client, serverURL, name, destDir); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-
-		fmt.Println("File downloaded successfully")
+		fmt.Println("Transfer completed successfully")
 
 	case "ls":
 		if len(os.Args) > 3 {
